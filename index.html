@@ -129,30 +129,17 @@ controls.dampingFactor = 0.05;
 controls.minDistance = 0.1;
 controls.maxDistance = 10000;
 
-const BLOOM_LAYER = 1;
-
-const bloomLayer = new THREE.Layers();
-bloomLayer.set(BLOOM_LAYER);
-
 const darkMaterial = new THREE.MeshBasicMaterial({
     color: 0x000000
 });
 
-const materials = new Map();
+const bloomSunMaterial = new THREE.MeshBasicMaterial({
+    color: 0xff7545,
+    toneMapped: false
+});
 
-function darkenNonBloomed(object) {
-    if (object.isMesh && !bloomLayer.test(object.layers)) {
-        materials.set(object.uuid, object.material);
-        object.material = darkMaterial;
-    }
-}
-
-function restoreMaterial(object) {
-    if (materials.has(object.uuid)) {
-        object.material = materials.get(object.uuid);
-        materials.delete(object.uuid);
-    }
-}
+const savedMaterials = new Map();
+const savedVisibility = new Map();
 
 const bloomComposer = new EffectComposer(renderer);
 bloomComposer.renderToScreen = false;
@@ -160,9 +147,9 @@ bloomComposer.addPass(new RenderPass(scene, camera));
 
 const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    1.45,
+    1.4,
     0.8,
-    0.2
+    0.05
 );
 
 bloomComposer.addPass(bloomPass);
@@ -191,7 +178,7 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
             vec4 base = texture2D(baseTexture, vUv);
             vec4 bloom = texture2D(bloomTexture, vUv);
 
-            vec3 warmBloom = bloom.rgb * vec3(1.05, 0.78, 0.72);
+            vec3 warmBloom = bloom.rgb * vec3(1.05, 0.76, 0.68);
 
             gl_FragColor = vec4(
                 base.rgb + warmBloom * 0.85,
@@ -207,6 +194,37 @@ finalComposer.addPass(
 
 finalComposer.addPass(new OutputPass());
 
+let sunFound = false;
+
+function prepareBloom(object) {
+    if (object.isMesh) {
+        savedMaterials.set(object.uuid, object.material);
+
+        if (object.name.trim().toUpperCase() === 'SLUNCE') {
+            object.material = bloomSunMaterial;
+        } else {
+            object.material = darkMaterial;
+        }
+    }
+
+    if (object.isPoints || object.isLine || object.isSprite) {
+        savedVisibility.set(object.uuid, object.visible);
+        object.visible = false;
+    }
+}
+
+function restoreBloom(object) {
+    if (savedMaterials.has(object.uuid)) {
+        object.material = savedMaterials.get(object.uuid);
+        savedMaterials.delete(object.uuid);
+    }
+
+    if (savedVisibility.has(object.uuid)) {
+        object.visible = savedVisibility.get(object.uuid);
+        savedVisibility.delete(object.uuid);
+    }
+}
+
 const loader = new GLTFLoader();
 
 loader.load(
@@ -215,11 +233,11 @@ loader.load(
         const model = gltf.scene;
         scene.add(model);
 
-        let sunFound = false;
-
         model.traverse(function (object) {
-            if (object.isMesh && object.name.toUpperCase() === 'SLUNCE') {
-                object.layers.enable(BLOOM_LAYER);
+            if (
+                object.isMesh &&
+                object.name.trim().toUpperCase() === 'SLUNCE'
+            ) {
                 sunFound = true;
             }
         });
@@ -275,9 +293,9 @@ function animate() {
     requestAnimationFrame(animate);
     controls.update();
 
-    scene.traverse(darkenNonBloomed);
+    scene.traverse(prepareBloom);
     bloomComposer.render();
-    scene.traverse(restoreMaterial);
+    scene.traverse(restoreBloom);
 
     finalComposer.render();
 }
@@ -289,8 +307,16 @@ window.addEventListener('resize', function () {
     camera.updateProjectionMatrix();
 
     renderer.setSize(window.innerWidth, window.innerHeight);
-    bloomComposer.setSize(window.innerWidth, window.innerHeight);
-    finalComposer.setSize(window.innerWidth, window.innerHeight);
+
+    bloomComposer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
+
+    finalComposer.setSize(
+        window.innerWidth,
+        window.innerHeight
+    );
 });
 
 </script>
