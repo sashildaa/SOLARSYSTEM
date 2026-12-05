@@ -87,22 +87,20 @@ const renderer = new THREE.WebGLRenderer({
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.9;
+renderer.toneMappingExposure = 1;
 
 container.appendChild(renderer.domElement);
 
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-scene.add(ambientLight);
+scene.add(new THREE.AmbientLight(0xffffff, 0.8));
 
-const sunLight = new THREE.PointLight(0xffc080, 60);
+const sunLight = new THREE.PointLight(0xff7045, 60);
 sunLight.position.set(0, 0, 0);
 scene.add(sunLight);
 
 const starsGeometry = new THREE.BufferGeometry();
-const starsCount = 3000;
 const positions = [];
 
-for (let i = 0; i < starsCount; i++) {
+for (let i = 0; i < 3000; i++) {
     positions.push(
         (Math.random() - 0.5) * 2000,
         (Math.random() - 0.5) * 2000,
@@ -115,13 +113,15 @@ starsGeometry.setAttribute(
     new THREE.Float32BufferAttribute(positions, 3)
 );
 
-const starsMaterial = new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 0.7,
-    sizeAttenuation: true
-});
+const stars = new THREE.Points(
+    starsGeometry,
+    new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.7,
+        sizeAttenuation: true
+    })
+);
 
-const stars = new THREE.Points(starsGeometry, starsMaterial);
 scene.add(stars);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -157,23 +157,19 @@ function restoreMaterial(object) {
 
 const bloomComposer = new EffectComposer(renderer);
 bloomComposer.renderToScreen = false;
-
-const bloomRenderPass = new RenderPass(scene, camera);
-bloomComposer.addPass(bloomRenderPass);
+bloomComposer.addPass(new RenderPass(scene, camera));
 
 const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    1.0,
-    0.65,
-    0.4
+    1.6,
+    0.8,
+    0.15
 );
 
 bloomComposer.addPass(bloomPass);
 
 const finalComposer = new EffectComposer(renderer);
-
-const finalRenderPass = new RenderPass(scene, camera);
-finalComposer.addPass(finalRenderPass);
+finalComposer.addPass(new RenderPass(scene, camera));
 
 const bloomCompositeMaterial = new THREE.ShaderMaterial({
     uniforms: {
@@ -184,39 +180,39 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
         varying vec2 vUv;
         void main() {
             vUv = uv;
-            gl_Position = projectionMatrix *
-                          modelViewMatrix *
-                          vec4(position, 1.0);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
     `,
     fragmentShader: `
         uniform sampler2D baseTexture;
         uniform sampler2D bloomTexture;
         varying vec2 vUv;
+
         void main() {
             vec4 base = texture2D(baseTexture, vUv);
             vec4 bloom = texture2D(bloomTexture, vUv);
-            gl_FragColor = base + bloom * 0.8;
+
+            vec3 warmBloom = bloom.rgb * vec3(1.15, 0.62, 0.48);
+
+            gl_FragColor = vec4(
+                base.rgb + warmBloom * 1.15,
+                base.a
+            );
         }
     `
 });
 
-const bloomCompositePass = new ShaderPass(
-    bloomCompositeMaterial,
-    'baseTexture'
+finalComposer.addPass(
+    new ShaderPass(bloomCompositeMaterial, 'baseTexture')
 );
 
-finalComposer.addPass(bloomCompositePass);
-
-const outputPass = new OutputPass();
-finalComposer.addPass(outputPass);
+finalComposer.addPass(new OutputPass());
 
 const loader = new GLTFLoader();
 
 loader.load(
     './3dmodely/SOLARSYSTEM.glb',
     function (gltf) {
-
         const model = gltf.scene;
         scene.add(model);
 
@@ -227,10 +223,16 @@ loader.load(
             if (object.isMesh) {
                 meshes.push(object);
 
-                const objectName =
-                    object.name + ' ' + (object.parent?.name || '');
+                const names = [
+                    object.name,
+                    object.parent?.name || ''
+                ].join(' ').toLowerCase();
 
-                if (/sun|sol|slunce/i.test(objectName)) {
+                if (
+                    names.includes('sun') ||
+                    names.includes('sol') ||
+                    names.includes('slunce')
+                ) {
                     sunMeshes.push(object);
                 }
             }
@@ -238,18 +240,18 @@ loader.load(
 
         if (sunMeshes.length === 0 && meshes.length > 0) {
             let largestMesh = meshes[0];
-            let largestSize = 0;
+            let largestVolume = 0;
 
-            meshes.forEach(function (mesh) {
+            for (const mesh of meshes) {
                 const box = new THREE.Box3().setFromObject(mesh);
                 const size = box.getSize(new THREE.Vector3());
                 const volume = size.x * size.y * size.z;
 
-                if (volume > largestSize) {
-                    largestSize = volume;
+                if (volume > largestVolume) {
+                    largestVolume = volume;
                     largestMesh = mesh;
                 }
-            });
+            }
 
             sunMeshes.push(largestMesh);
         }
@@ -262,8 +264,7 @@ loader.load(
         const center = box.getCenter(new THREE.Vector3());
         const size = box.getSize(new THREE.Vector3());
 
-        const maxSize = Math.max(size.x, size.y, size.z);
-        const radius = maxSize / 2;
+        const radius = Math.max(size.x, size.y, size.z) / 2;
 
         controls.target.copy(center);
 
@@ -286,9 +287,7 @@ loader.load(
     },
     function (xhr) {
         if (xhr.total > 0) {
-            const progress = Math.round(
-                xhr.loaded / xhr.total * 100
-            );
+            const progress = Math.round(xhr.loaded / xhr.total * 100);
             loading.textContent =
                 'Načítání sluneční soustavy... ' + progress + '%';
         }
@@ -318,20 +317,9 @@ window.addEventListener('resize', function () {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
 
-    renderer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
-
-    bloomComposer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
-
-    finalComposer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    bloomComposer.setSize(window.innerWidth, window.innerHeight);
+    finalComposer.setSize(window.innerWidth, window.innerHeight);
 });
 
 </script>
