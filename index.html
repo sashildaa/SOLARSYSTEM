@@ -1,29 +1,26 @@
+
 <!DOCTYPE html>
 <html lang="cs">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sluneční soustava</title>
-
 <style>
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
-
 body {
     overflow: hidden;
     background: #03040a;
     font-family: Arial, sans-serif;
     color: white;
 }
-
 #container {
     width: 100vw;
     height: 100vh;
 }
-
 #loading {
     position: absolute;
     top: 50%;
@@ -33,13 +30,11 @@ body {
     font-size: 18px;
     text-align: center;
 }
-
 #loading.error {
     color: #ff7777;
     max-width: 90%;
     line-height: 1.5;
 }
-
 #controls {
     position: absolute;
     bottom: 20px;
@@ -52,7 +47,6 @@ body {
 }
 </style>
 </head>
-
 <body>
 
 <div id="container"></div>
@@ -148,21 +142,17 @@ const darkMaterial = new THREE.MeshBasicMaterial({
 const materials = new Map();
 
 function darkenNonBloomed(object) {
-
     if (object.isMesh && !bloomLayer.test(object.layers)) {
         materials.set(object.uuid, object.material);
         object.material = darkMaterial;
     }
-
 }
 
 function restoreMaterial(object) {
-
     if (materials.has(object.uuid)) {
         object.material = materials.get(object.uuid);
         materials.delete(object.uuid);
     }
-
 }
 
 const bloomComposer = new EffectComposer(renderer);
@@ -173,9 +163,9 @@ bloomComposer.addPass(bloomRenderPass);
 
 const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.45,
-    0.45,
-    0.55
+    1.0,
+    0.65,
+    0.4
 );
 
 bloomComposer.addPass(bloomPass);
@@ -186,15 +176,12 @@ const finalRenderPass = new RenderPass(scene, camera);
 finalComposer.addPass(finalRenderPass);
 
 const bloomCompositeMaterial = new THREE.ShaderMaterial({
-
     uniforms: {
         baseTexture: { value: null },
         bloomTexture: { value: bloomComposer.renderTarget2.texture }
     },
-
     vertexShader: `
         varying vec2 vUv;
-
         void main() {
             vUv = uv;
             gl_Position = projectionMatrix *
@@ -202,16 +189,14 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
                           vec4(position, 1.0);
         }
     `,
-
     fragmentShader: `
         uniform sampler2D baseTexture;
         uniform sampler2D bloomTexture;
         varying vec2 vUv;
-
         void main() {
             vec4 base = texture2D(baseTexture, vUv);
             vec4 bloom = texture2D(bloomTexture, vUv);
-            gl_FragColor = base + bloom * 0.65;
+            gl_FragColor = base + bloom * 0.8;
         }
     `
 });
@@ -230,7 +215,6 @@ const loader = new GLTFLoader();
 
 loader.load(
     './3dmodely/SOLARSYSTEM.glb',
-
     function (gltf) {
 
         const model = gltf.scene;
@@ -240,9 +224,7 @@ loader.load(
         const sunMeshes = [];
 
         model.traverse(function (object) {
-
             if (object.isMesh) {
-
                 meshes.push(object);
 
                 const objectName =
@@ -251,18 +233,14 @@ loader.load(
                 if (/sun|sol|slunce/i.test(objectName)) {
                     sunMeshes.push(object);
                 }
-
             }
-
         });
 
         if (sunMeshes.length === 0 && meshes.length > 0) {
-
             let largestMesh = meshes[0];
             let largestSize = 0;
 
             meshes.forEach(function (mesh) {
-
                 const box = new THREE.Box3().setFromObject(mesh);
                 const size = box.getSize(new THREE.Vector3());
                 const volume = size.x * size.y * size.z;
@@ -271,7 +249,6 @@ loader.load(
                     largestSize = volume;
                     largestMesh = mesh;
                 }
-
             });
 
             sunMeshes.push(largestMesh);
@@ -307,25 +284,17 @@ loader.load(
 
         loading.style.display = 'none';
     },
-
     function (xhr) {
-
         if (xhr.total > 0) {
-
             const progress = Math.round(
                 xhr.loaded / xhr.total * 100
             );
-
             loading.textContent =
                 'Načítání sluneční soustavy... ' + progress + '%';
         }
-
     },
-
     function (error) {
-
         console.error(error);
-
         loading.classList.add('error');
         loading.textContent =
             'Model se nepodařilo načíst. Zkontrolujte soubor SOLARSYSTEM.glb a složku 3dmodely.';
@@ -333,9 +302,7 @@ loader.load(
 );
 
 function animate() {
-
     requestAnimationFrame(animate);
-
     controls.update();
 
     scene.traverse(darkenNonBloomed);
@@ -348,7 +315,6 @@ function animate() {
 animate();
 
 window.addEventListener('resize', function () {
-
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
 
@@ -366,10 +332,8 @@ window.addEventListener('resize', function () {
         window.innerWidth,
         window.innerHeight
     );
-
 });
 
 </script>
-
 </body>
 </html>
