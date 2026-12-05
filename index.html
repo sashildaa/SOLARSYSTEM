@@ -161,9 +161,9 @@ bloomComposer.addPass(new RenderPass(scene, camera));
 
 const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    1.6,
-    0.8,
-    0.15
+    1.8,
+    0.85,
+    0.05
 );
 
 bloomComposer.addPass(bloomPass);
@@ -192,10 +192,10 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
             vec4 base = texture2D(baseTexture, vUv);
             vec4 bloom = texture2D(bloomTexture, vUv);
 
-            vec3 warmBloom = bloom.rgb * vec3(1.15, 0.62, 0.48);
+            vec3 warmBloom = bloom.rgb * vec3(1.15, 0.68, 0.52);
 
             gl_FragColor = vec4(
-                base.rgb + warmBloom * 1.15,
+                base.rgb + warmBloom * 1.2,
                 base.a
             );
         }
@@ -216,49 +216,21 @@ loader.load(
         const model = gltf.scene;
         scene.add(model);
 
-        const meshes = [];
-        const sunMeshes = [];
+        let sunFound = false;
 
         model.traverse(function (object) {
-            if (object.isMesh) {
-                meshes.push(object);
-
-                const names = [
-                    object.name,
-                    object.parent?.name || ''
-                ].join(' ').toLowerCase();
-
-                if (
-                    names.includes('sun') ||
-                    names.includes('sol') ||
-                    names.includes('slunce')
-                ) {
-                    sunMeshes.push(object);
-                }
+            if (object.isMesh && object.name.toUpperCase() === 'SLUNCE') {
+                object.layers.enable(BLOOM_LAYER);
+                sunFound = true;
             }
         });
 
-        if (sunMeshes.length === 0 && meshes.length > 0) {
-            let largestMesh = meshes[0];
-            let largestVolume = 0;
-
-            for (const mesh of meshes) {
-                const box = new THREE.Box3().setFromObject(mesh);
-                const size = box.getSize(new THREE.Vector3());
-                const volume = size.x * size.y * size.z;
-
-                if (volume > largestVolume) {
-                    largestVolume = volume;
-                    largestMesh = mesh;
-                }
-            }
-
-            sunMeshes.push(largestMesh);
+        if (!sunFound) {
+            loading.classList.add('error');
+            loading.textContent = 'Objekt SLUNCE nebyl nalezen v modelu.';
+            console.error('Mesh SLUNCE nebyl nalezen.');
+            return;
         }
-
-        sunMeshes.forEach(function (mesh) {
-            mesh.layers.enable(BLOOM_LAYER);
-        });
 
         const box = new THREE.Box3().setFromObject(model);
         const center = box.getCenter(new THREE.Vector3());
