@@ -1,12 +1,11 @@
 
 <!DOCTYPE html>
-<html lang="ru">
-
+<html lang="cs">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Solar System</title>
+    <title>Sluneční soustava</title>
 
     <style>
         * {
@@ -38,6 +37,7 @@
             color: white;
             font-size: 18px;
             letter-spacing: 3px;
+            text-align: center;
             z-index: 2;
         }
 
@@ -69,14 +69,16 @@
 
     <div id="solar-system"></div>
 
-    <div id="loading">LOADING SOLAR SYSTEM...</div>
+    <div id="loading">
+        NAČÍTÁNÍ SLUNEČNÍ SOUSTAVY...
+    </div>
 
     <div id="error"></div>
 
     <div id="controls-info">
-        SCROLL — ZOOM IN / OUT<br>
-        LEFT CLICK — ROTATE VIEW<br>
-        RIGHT CLICK — MOVE VIEW
+        KOLEČKO MYŠI — PŘIBLÍŽENÍ / ODDÁLENÍ<br>
+        LEVÉ TLAČÍTKO MYŠI — OTÁČENÍ POHLEDU<br>
+        PRAVÉ TLAČÍTKO MYŠI — POSUN POHLEDU
     </div>
 
     <script type="module">
@@ -87,17 +89,16 @@
 
         import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
 
+
         const container = document.getElementById('solar-system');
         const loading = document.getElementById('loading');
         const errorMessage = document.getElementById('error');
 
-        // Scene
 
         const scene = new THREE.Scene();
 
         scene.background = new THREE.Color(0x03030c);
 
-        // Camera
 
         const camera = new THREE.PerspectiveCamera(
             45,
@@ -106,16 +107,12 @@
             100000000
         );
 
-        // Renderer
 
         const renderer = new THREE.WebGLRenderer({
             antialias: true
         });
 
-        renderer.setSize(
-            window.innerWidth,
-            window.innerHeight
-        );
+        renderer.setSize(window.innerWidth, window.innerHeight);
 
         renderer.setPixelRatio(
             Math.min(window.devicePixelRatio, 2)
@@ -125,7 +122,6 @@
 
         container.appendChild(renderer.domElement);
 
-        // Camera controls
 
         const controls = new OrbitControls(
             camera,
@@ -143,14 +139,11 @@
         controls.rotateSpeed = 0.6;
         controls.panSpeed = 0.6;
 
-        // Lighting
 
-        const ambientLight = new THREE.AmbientLight(
-            0xffffff,
-            1.5
+        scene.add(
+            new THREE.AmbientLight(0xffffff, 1.5)
         );
 
-        scene.add(ambientLight);
 
         const sunLight = new THREE.PointLight(
             0xffffff,
@@ -159,7 +152,6 @@
 
         scene.add(sunLight);
 
-        // Stars
 
         const starsGeometry = new THREE.BufferGeometry();
 
@@ -170,10 +162,8 @@
         );
 
         for (let i = 0; i < starsCount * 3; i++) {
-
             starsPositions[i] =
                 (Math.random() - 0.5) * 20000;
-
         }
 
         starsGeometry.setAttribute(
@@ -193,13 +183,12 @@
 
         scene.add(stars);
 
-        // Load Blender model
 
         const loader = new GLTFLoader();
 
         loader.load(
 
-            './3dmodely/Solarsystem.glb',
+            './3dmodely/SOLARSYSTEM.glb',
 
             (gltf) => {
 
@@ -207,7 +196,6 @@
 
                 scene.add(solarSystem);
 
-                // Calculate model dimensions
 
                 const box = new THREE.Box3().setFromObject(
                     solarSystem
@@ -224,9 +212,9 @@
                     0.1
                 );
 
-                // Camera position
 
                 controls.target.copy(center);
+
 
                 const distance = radius * 2.8;
 
@@ -235,6 +223,7 @@
                     center.y + radius * 0.6,
                     center.z + distance
                 );
+
 
                 camera.near = Math.max(
                     radius / 10000,
@@ -245,30 +234,28 @@
 
                 camera.updateProjectionMatrix();
 
-                // Zoom limits
 
                 controls.minDistance = radius * 0.01;
 
                 controls.maxDistance = radius * 20;
 
-                // Light position
 
                 sunLight.position.copy(center);
 
                 controls.update();
 
+
                 loading.style.display = 'none';
 
-                console.log(
-                    'Solar System loaded successfully!'
-                );
 
                 console.log(
-                    'Model radius:',
-                    radius
+                    'Sluneční soustava byla úspěšně načtena!'
                 );
+
+                console.log('Poloměr modelu:', radius);
 
             },
+
 
             (progress) => {
 
@@ -279,21 +266,22 @@
                     );
 
                     loading.textContent =
-                        'LOADING ' + percent + '%';
+                        'NAČÍTÁNÍ ' + percent + ' %';
 
                 }
 
             },
+
 
             (error) => {
 
                 loading.style.display = 'none';
 
                 errorMessage.textContent =
-                    'Could not load the 3D model. Check the file path and Console.';
+                    '3D model se nepodařilo načíst. Zkontrolujte cestu k souboru a konzoli prohlížeče.';
 
                 console.error(
-                    'Error loading Solar System:',
+                    'Chyba při načítání modelu:',
                     error
                 );
 
@@ -301,7 +289,6 @@
 
         );
 
-        // Window resize
 
         window.addEventListener('resize', () => {
 
@@ -317,7 +304,6 @@
 
         });
 
-        // Animation
 
         function animate() {
 
@@ -334,5 +320,4 @@
     </script>
 
 </body>
-
 </html>
