@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Solar System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #03030c;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        #solar-system {
+            width: 100vw;
+            height: 100vh;
+        }
+
+        canvas {
+            display: block;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 18px;
+            letter-spacing: 3px;
+            z-index: 2;
+        }
+
+        #error {
+            position: absolute;
+            top: 55%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff7777;
+            font-size: 14px;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        #controls-info {
+            position: absolute;
+            bottom: 25px;
+            left: 25px;
+            color: white;
+            font-size: 12px;
+            opacity: 0.65;
+            line-height: 2;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="solar-system"></div>
+
+    <div id="loading">LOADING SOLAR SYSTEM...</div>
+
+    <div id="error"></div>
+
+    <div id="controls-info">
+        SCROLL — ZOOM IN / OUT<br>
+        LEFT CLICK — ROTATE VIEW<br>
+        RIGHT CLICK — MOVE VIEW
+    </div>
+
+    <script type="module">
+
+        import * as THREE from 'https://esm.sh/three@0.180.0';
+
+        import { GLTFLoader } from 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
+
+        import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
+
+        const container = document.getElementById('solar-system');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('error');
+
+        // Scene
+
+        const scene = new THREE.Scene();
+
+        scene.background = new THREE.Color(0x03030c);
+
+        // Camera
+
+        const camera = new THREE.PerspectiveCamera(
+            45,
+            window.innerWidth / window.innerHeight,
+            0.01,
+            100000000
+        );
+
+        // Renderer
+
+        const renderer = new THREE.WebGLRenderer({
+            antialias: true
+        });
+
+        renderer.setSize(
+            window.innerWidth,
+            window.innerHeight
+        );
+
+        renderer.setPixelRatio(
+            Math.min(window.devicePixelRatio, 2)
+        );
+
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        container.appendChild(renderer.domElement);
+
+        // Camera controls
+
+        const controls = new OrbitControls(
+            camera,
+            renderer.domElement
+        );
+
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        controls.enableZoom = true;
+        controls.enableRotate = true;
+        controls.enablePan = true;
+
+        controls.zoomSpeed = 1.2;
+        controls.rotateSpeed = 0.6;
+        controls.panSpeed = 0.6;
+
+        // Lighting
+
+        const ambientLight = new THREE.AmbientLight(
+            0xffffff,
+            1.5
+        );
+
+        scene.add(ambientLight);
+
+        const sunLight = new THREE.PointLight(
+            0xffffff,
+            300
+        );
+
+        scene.add(sunLight);
+
+        // Stars
+
+        const starsGeometry = new THREE.BufferGeometry();
+
+        const starsCount = 3000;
+
+        const starsPositions = new Float32Array(
+            starsCount * 3
+        );
+
+        for (let i = 0; i < starsCount * 3; i++) {
+
+            starsPositions[i] =
+                (Math.random() - 0.5) * 20000;
+
+        }
+
+        starsGeometry.setAttribute(
+            'position',
+            new THREE.BufferAttribute(starsPositions, 3)
+        );
+
+        const starsMaterial = new THREE.PointsMaterial({
+            color: 0xffffff,
+            size: 2
+        });
+
+        const stars = new THREE.Points(
+            starsGeometry,
+            starsMaterial
+        );
+
+        scene.add(stars);
+
+        // Load Blender model
+
+        const loader = new GLTFLoader();
+
+        loader.load(
+
+            './3dmodely/Solarsystem.glb',
+
+            (gltf) => {
+
+                const solarSystem = gltf.scene;
+
+                scene.add(solarSystem);
+
+                // Calculate model dimensions
+
+                const box = new THREE.Box3().setFromObject(
+                    solarSystem
+                );
+
+                const sphere = box.getBoundingSphere(
+                    new THREE.Sphere()
+                );
+
+                const center = sphere.center;
+
+                const radius = Math.max(
+                    sphere.radius,
+                    0.1
+                );
+
+                // Camera position
+
+                controls.target.copy(center);
+
+                const distance = radius * 2.8;
+
+                camera.position.set(
+                    center.x,
+                    center.y + radius * 0.6,
+                    center.z + distance
+                );
+
+                camera.near = Math.max(
+                    radius / 10000,
+                    0.001
+                );
+
+                camera.far = radius * 100;
+
+                camera.updateProjectionMatrix();
+
+                // Zoom limits
+
+                controls.minDistance = radius * 0.01;
+
+                controls.maxDistance = radius * 20;
+
+                // Light position
+
+                sunLight.position.copy(center);
+
+                controls.update();
+
+                loading.style.display = 'none';
+
+                console.log(
+                    'Solar System loaded successfully!'
+                );
+
+                console.log(
+                    'Model radius:',
+                    radius
+                );
+
+            },
+
+            (progress) => {
+
+                if (progress.total > 0) {
+
+                    const percent = Math.round(
+                        progress.loaded / progress.total * 100
+                    );
+
+                    loading.textContent =
+                        'LOADING ' + percent + '%';
+
+                }
+
+            },
+
+            (error) => {
+
+                loading.style.display = 'none';
+
+                errorMessage.textContent =
+                    'Could not load the 3D model. Check the file path and Console.';
+
+                console.error(
+                    'Error loading Solar System:',
+                    error
+                );
+
+            }
+
+        );
+
+        // Window resize
+
+        window.addEventListener('resize', () => {
+
+            camera.aspect =
+                window.innerWidth / window.innerHeight;
+
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(
+                window.innerWidth,
+                window.innerHeight
+            );
+
+        });
+
+        // Animation
+
+        function animate() {
+
+            requestAnimationFrame(animate);
+
+            controls.update();
+
+            renderer.render(scene, camera);
+
+        }
+
+        animate();
+
+    </script>
+
+</body>
+
+</html>
