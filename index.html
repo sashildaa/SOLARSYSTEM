@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sluneční soustava</title>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+
 <style>
 * {
     margin: 0;
@@ -15,46 +19,19 @@
 body {
     overflow: hidden;
     background: #03040a;
-    font-family: Arial, sans-serif;
-    color: white;
+    color: #fff;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 300;
 }
 
 #container {
     width: 100vw;
     height: 100vh;
-    transition: width 0.4s ease;
+    transition: width 0.5s ease;
 }
 
 #container.detail-mode {
     width: 68vw;
-}
-
-#loading {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: white;
-    font-size: 18px;
-    text-align: center;
-    z-index: 10;
-}
-
-#loading.error {
-    color: #ff7777;
-    max-width: 90%;
-    line-height: 1.5;
-}
-
-#controls {
-    position: absolute;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: rgba(255,255,255,0.7);
-    font-size: 12px;
-    text-align: center;
-    pointer-events: none;
 }
 
 #container canvas {
@@ -66,10 +43,41 @@ body {
     cursor: grabbing;
 }
 
+#loading {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-size: 13px;
+    letter-spacing: 3px;
+    text-align: center;
+    font-family: 'Montserrat', sans-serif;
+}
+
+#loading.error {
+    color: #ff7777;
+    max-width: 90%;
+    line-height: 1.8;
+}
+
+#controls {
+    position: absolute;
+    bottom: 25px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.5);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-align: center;
+    pointer-events: none;
+    transition: left 0.5s ease;
+}
+
 #detail-header {
     display: none;
     position: absolute;
-    top: 30px;
+    top: 38px;
     left: 0;
     width: 68vw;
     text-align: center;
@@ -78,12 +86,13 @@ body {
 }
 
 #object-title {
-    font-size: 30px;
-    font-weight: normal;
-    letter-spacing: 3px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 43px;
+    font-weight: 400;
+    letter-spacing: 5px;
     text-transform: uppercase;
-    color: white;
-    text-shadow: 0 0 15px rgba(255,255,255,0.35);
+    color: #f3e8df;
+    text-shadow: 0 0 25px rgba(255,255,255,0.2);
 }
 
 #detail-panel {
@@ -93,30 +102,42 @@ body {
     right: 0;
     width: 32vw;
     height: 100vh;
-    padding: 100px 35px 35px;
+    padding: 120px 40px 40px;
     background: linear-gradient(
-        135deg,
-        rgba(13,17,31,0.97),
-        rgba(3,5,14,0.99)
+        145deg,
+        rgba(15,18,31,0.98),
+        rgba(4,6,15,0.99)
     );
-    border-left: 1px solid rgba(255,255,255,0.12);
+    border-left: 1px solid rgba(220,190,170,0.16);
     z-index: 6;
     overflow-y: auto;
 }
 
 #detail-panel h2 {
-    font-size: 19px;
-    font-weight: normal;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 29px;
+    font-weight: 500;
     letter-spacing: 2px;
+    color: #d9aa91;
     margin-bottom: 25px;
-    color: #e6a68c;
+}
+
+.panel-line {
+    width: 45px;
+    height: 1px;
+    background: #b98570;
+    margin-bottom: 30px;
+    opacity: 0.7;
 }
 
 #object-info {
     min-height: 300px;
-    color: rgba(255,255,255,0.8);
-    font-size: 15px;
-    line-height: 1.8;
+    color: rgba(255,255,255,0.78);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 13px;
+    font-weight: 300;
+    line-height: 2;
+    letter-spacing: 0.3px;
 }
 
 #back-button {
@@ -125,19 +146,22 @@ body {
     top: 25px;
     left: 25px;
     z-index: 10;
-    padding: 12px 20px;
-    border: 1px solid rgba(255,255,255,0.3);
-    background: rgba(10,14,27,0.8);
-    color: white;
-    font-size: 12px;
-    letter-spacing: 1px;
+    padding: 12px 18px;
+    border: 1px solid rgba(220,190,170,0.3);
+    background: rgba(10,14,27,0.75);
+    color: rgba(255,255,255,0.85);
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 1.5px;
     cursor: pointer;
     transition: 0.3s;
 }
 
 #back-button:hover {
-    background: rgba(255,255,255,0.15);
-    border-color: white;
+    background: rgba(185,133,112,0.2);
+    border-color: #d9aa91;
+    color: white;
 }
 
 body.detail-open #detail-header {
@@ -157,6 +181,7 @@ body.detail-open #controls {
 }
 
 @media (max-width: 700px) {
+
     #container.detail-mode {
         width: 60vw;
     }
@@ -167,8 +192,8 @@ body.detail-open #controls {
     }
 
     #object-title {
-        font-size: 17px;
-        letter-spacing: 1px;
+        font-size: 24px;
+        letter-spacing: 2px;
     }
 
     #detail-panel {
@@ -177,18 +202,24 @@ body.detail-open #controls {
     }
 
     #detail-panel h2 {
-        font-size: 14px;
+        font-size: 20px;
     }
 
     #object-info {
-        font-size: 12px;
+        font-size: 11px;
     }
 
     #back-button {
         top: 15px;
         left: 10px;
         padding: 9px;
-        font-size: 10px;
+        font-size: 9px;
+        letter-spacing: 0.5px;
+    }
+
+    #controls {
+        font-size: 8px;
+        letter-spacing: 0.5px;
     }
 }
 </style>
@@ -198,10 +229,12 @@ body.detail-open #controls {
 
 <div id="container"></div>
 
-<div id="loading">Načítání sluneční soustavy...</div>
+<div id="loading">
+    Načítání sluneční soustavy...
+</div>
 
 <div id="controls">
-    Otáčení: myš | Přiblížení: kolečko myši
+    OTÁČENÍ: MYŠ &nbsp; | &nbsp; PŘIBLÍŽENÍ: KOLEČKO MYŠI
 </div>
 
 <div id="detail-header">
@@ -209,14 +242,13 @@ body.detail-open #controls {
 </div>
 
 <button id="back-button">
-    ← Zpět na sluneční soustavu
+    ← ZPĚT NA SLUNEČNÍ SOUSTAVU
 </button>
 
 <div id="detail-panel">
     <h2>Informace o objektu</h2>
-    <div id="object-info">
-        
-    </div>
+    <div class="panel-line"></div>
+    <div id="object-info"></div>
 </div>
 
 <script type="module">
@@ -412,8 +444,6 @@ let model = null;
 let sunFound = false;
 let detailMode = false;
 
-let selectedName = '';
-
 let originalCameraPosition = null;
 let originalTarget = null;
 
@@ -435,10 +465,7 @@ function prepareBloom(object) {
     if (object.isMesh) {
 
         if (!savedMaterials.has(object.uuid)) {
-            savedMaterials.set(
-                object.uuid,
-                object.material
-            );
+            savedMaterials.set(object.uuid, object.material);
         }
 
         if (
@@ -457,10 +484,7 @@ function prepareBloom(object) {
     ) {
 
         if (!savedVisibility.has(object.uuid)) {
-            savedVisibility.set(
-                object.uuid,
-                object.visible
-            );
+            savedVisibility.set(object.uuid, object.visible);
         }
 
         object.visible = false;
@@ -471,15 +495,11 @@ function prepareBloom(object) {
 function restoreBloom(object) {
 
     if (savedMaterials.has(object.uuid)) {
-
         object.material = savedMaterials.get(object.uuid);
-
     }
 
     if (savedVisibility.has(object.uuid)) {
-
         object.visible = savedVisibility.get(object.uuid);
-
     }
 }
 
@@ -503,9 +523,7 @@ loader.load(
                 object.isMesh &&
                 object.name.trim().toUpperCase() === 'SLUNCE'
             ) {
-
                 sunFound = true;
-
             }
 
         });
@@ -518,8 +536,6 @@ loader.load(
             loading.textContent =
                 'Objekt SLUNCE nebyl nalezen v modelu.';
 
-            console.error('Mesh SLUNCE nebyl nalezen.');
-
             return;
         }
 
@@ -530,11 +546,7 @@ loader.load(
 
         const size = box.getSize(new THREE.Vector3());
 
-        const radius = Math.max(
-            size.x,
-            size.y,
-            size.z
-        ) / 2;
+        const radius = Math.max(size.x, size.y, size.z) / 2;
 
 
         controls.target.copy(center);
@@ -554,10 +566,7 @@ loader.load(
         camera.updateProjectionMatrix();
 
 
-        controls.minDistance = Math.max(
-            radius * 0.1,
-            0.01
-        );
+        controls.minDistance = Math.max(radius * 0.1, 0.01);
 
         controls.maxDistance = radius * 20;
 
@@ -623,7 +632,21 @@ function openObject(objectName) {
 
     if (!model || detailMode) return;
 
-    selectedName = objectName;
+    const matchingObjects = [];
+
+    model.traverse(function (object) {
+
+        if (
+            object.isMesh &&
+            object.name.trim() === objectName
+        ) {
+            matchingObjects.push(object);
+        }
+
+    });
+
+    if (matchingObjects.length === 0) return;
+
 
     detailMode = true;
 
@@ -647,8 +670,7 @@ function openObject(objectName) {
 
             object.userData.originalVisibility = object.visible;
 
-            object.visible =
-                object.name.trim() === selectedName;
+            object.visible = matchingObjects.includes(object);
 
         }
 
@@ -657,43 +679,18 @@ function openObject(objectName) {
 
     const selectedBox = new THREE.Box3();
 
-    let found = false;
+    matchingObjects.forEach(function (object) {
 
+        object.updateWorldMatrix(true, false);
 
-    model.traverse(function (object) {
-
-        if (
-            object.isMesh &&
-            object.name.trim() === selectedName
-        ) {
-
-            object.updateWorldMatrix(true, false);
-
-            selectedBox.expandByObject(object);
-
-            found = true;
-
-        }
+        selectedBox.expandByObject(object);
 
     });
 
 
-    if (!found || selectedBox.isEmpty()) {
+    const center = selectedBox.getCenter(new THREE.Vector3());
 
-        closeObject();
-
-        return;
-
-    }
-
-
-    const center = selectedBox.getCenter(
-        new THREE.Vector3()
-    );
-
-    const sphere = selectedBox.getBoundingSphere(
-        new THREE.Sphere()
-    );
+    const sphere = selectedBox.getBoundingSphere(new THREE.Sphere());
 
     const radius = Math.max(sphere.radius, 0.01);
 
@@ -728,9 +725,10 @@ function openObject(objectName) {
 
 
     document.getElementById('object-title').textContent =
-        selectedName;
+        objectName;
 
-    document.getElementById('object-info').innerHTML = '';
+
+    document.getElementById('object-info').textContent = '';
 
 
     document.body.classList.add('detail-open');
@@ -788,6 +786,13 @@ function closeObject() {
     container.classList.remove('detail-mode');
 
 
+    document.getElementById('detail-panel').style.display = '';
+
+    document.getElementById('detail-header').style.display = '';
+
+    document.getElementById('back-button').style.display = '';
+
+
     updateRendererSize();
 
 }
@@ -812,18 +817,15 @@ renderer.domElement.addEventListener(
 
         if (detailMode || !model) return;
 
-
         const movement = Math.hypot(
             event.clientX - pointerStart.x,
             event.clientY - pointerStart.y
         );
 
-
         if (movement > 5) return;
 
 
         const rect = renderer.domElement.getBoundingClientRect();
-
 
         mouse.x =
             ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -850,9 +852,7 @@ renderer.domElement.addEventListener(
                 clickedObject.name.trim() !== ''
             ) {
 
-                openObject(
-                    clickedObject.name.trim()
-                );
+                openObject(clickedObject.name.trim());
 
             }
 
@@ -873,7 +873,6 @@ function animate() {
     requestAnimationFrame(animate);
 
     controls.update();
-
 
     scene.traverse(prepareBloom);
 
