@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -6,55 +5,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Sluneční soustava</title>
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+{
+margin: 0;
+padding: 0;
+box-sizing: border-box;
 }
 body {
-    overflow: hidden;
-    background: #03040a;
-    font-family: Arial, sans-serif;
-    color: white;
+overflow: hidden;
+background: #03040a;
+font-family: Arial, sans-serif;
+color: white;
 }
 #container {
-    width: 100vw;
-    height: 100vh;
+width: 100vw;
+height: 100vh;
 }
 #loading {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    color: white;
-    font-size: 18px;
-    text-align: center;
+position: absolute;
+top: 50%;
+left: 50%;
+transform: translate(-50%, -50%);
+color: white;
+font-size: 18px;
+text-align: center;
 }
 #loading.error {
-    color: #ff7777;
-    max-width: 90%;
-    line-height: 1.5;
+color: #ff7777;
+max-width: 90%;
+line-height: 1.5;
 }
 #controls {
-    position: absolute;
-    bottom: 20px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: rgba(255,255,255,0.7);
-    font-size: 12px;
-    text-align: center;
-    pointer-events: none;
+position: absolute;
+bottom: 20px;
+left: 20px;
+color: rgba(255,255,255,0.7);
+font-size: 12px;
+line-height: 1.6;
+text-align: left;
+pointer-events: none;
+text-shadow: 0 1px 4px rgba(0,0,0,0.9);
 }
 </style>
 </head>
 <body>
-
 <div id="container"></div>
 <div id="loading">Načítání sluneční soustavy...</div>
-<div id="controls">Otáčení: myš | Přiblížení: kolečko myši</div>
-
+<div id="controls">Otáčení: myš<br>Přiblížení: kolečko myši</div>
 <script type="module">
-
 import * as THREE from 'https://esm.sh/three@0.180.0';
 import { GLTFLoader } from 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
@@ -63,262 +60,207 @@ import { RenderPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postproces
 import { UnrealBloomPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/OutputPass.js';
-
 const container = document.getElementById('container');
 const loading = document.getElementById('loading');
-
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03040a);
-
 const camera = new THREE.PerspectiveCamera(
-    60,
-    window.innerWidth / window.innerHeight,
-    0.01,
-    100000
+60,
+window.innerWidth / window.innerHeight,
+0.01,
+100000
 );
-
 camera.position.set(0, 20, 50);
-
 const renderer = new THREE.WebGLRenderer({
-    antialias: true,
-    powerPreference: 'high-performance'
+antialias: true,
+powerPreference: 'high-performance'
 });
-
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1;
-
+renderer.toneMappingExposure = 0.8;
 container.appendChild(renderer.domElement);
-
 scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-
-const sunLight = new THREE.PointLight(0xff7045, 60);
+const sunLight = new THREE.PointLight(0xff7045, 0);
 sunLight.position.set(0, 0, 0);
 scene.add(sunLight);
-
 const starsGeometry = new THREE.BufferGeometry();
 const positions = [];
-
 for (let i = 0; i < 3000; i++) {
-    positions.push(
-        (Math.random() - 0.5) * 2000,
-        (Math.random() - 0.5) * 2000,
-        (Math.random() - 0.5) * 2000
-    );
-}
-
-starsGeometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3)
+positions.push(
+(Math.random() - 0.5) * 2000,
+(Math.random() - 0.5) * 2000,
+(Math.random() - 0.5) * 2000
 );
-
+}
+starsGeometry.setAttribute(
+'position',
+new THREE.Float32BufferAttribute(positions, 3)
+);
 const starsMaterial = new THREE.PointsMaterial({
-    color: 0xffffff,
-    size: 0.7,
-    sizeAttenuation: true,
-    toneMapped: false
+color: 0xffffff,
+size: 0.7,
+sizeAttenuation: true,
+toneMapped: false
 });
-
 const stars = new THREE.Points(starsGeometry, starsMaterial);
 scene.add(stars);
-
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 controls.minDistance = 0.1;
 controls.maxDistance = 10000;
-
 const darkMaterial = new THREE.MeshBasicMaterial({
-    color: 0x000000
+color: 0x000000
 });
-
 const bloomSunMaterial = new THREE.MeshBasicMaterial({
-    color: 0xff7545,
-    toneMapped: false
+color: 0xff7545,
+toneMapped: false
 });
-
 const savedMaterials = new Map();
 const savedVisibility = new Map();
-
 const bloomComposer = new EffectComposer(renderer);
 bloomComposer.renderToScreen = false;
 bloomComposer.addPass(new RenderPass(scene, camera));
-
 const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.65,
-    0.8,
-    0.05
+new THREE.Vector2(window.innerWidth, window.innerHeight),
+1.2,
+0.8,
+0.05
 );
-
 bloomComposer.addPass(bloomPass);
-
 const finalComposer = new EffectComposer(renderer);
 finalComposer.addPass(new RenderPass(scene, camera));
-
 const bloomCompositeMaterial = new THREE.ShaderMaterial({
-    uniforms: {
-        baseTexture: { value: null },
-        bloomTexture: { value: bloomComposer.renderTarget2.texture }
-    },
-    vertexShader: `
-        varying vec2 vUv;
-        void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-    `,
-    fragmentShader: `
-        uniform sampler2D baseTexture;
-        uniform sampler2D bloomTexture;
-        varying vec2 vUv;
-
-        void main() {
-            vec4 base = texture2D(baseTexture, vUv);
-            vec4 bloom = texture2D(bloomTexture, vUv);
-
-            vec3 warmBloom = bloom.rgb * vec3(1.05, 0.76, 0.68);
-
-            gl_FragColor = vec4(
-                base.rgb + warmBloom * 0.5,
-                base.a
-            );
-        }
-    `
+uniforms: {
+baseTexture: { value: null },
+bloomTexture: { value: bloomComposer.renderTarget2.texture }
+},
+vertexShader: `
+varying vec2 vUv;
+void main() {
+vUv = uv;
+gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`,
+fragmentShader: `
+uniform sampler2D baseTexture;
+uniform sampler2D bloomTexture;
+varying vec2 vUv;
+void main() {
+vec4 base = texture2D(baseTexture, vUv);
+vec4 bloom = texture2D(bloomTexture, vUv);
+vec3 warmBloom = bloom.rgb * vec3(1.05, 0.76, 0.68);
+gl_FragColor = vec4(
+base.rgb + warmBloom * 0.9,
+base.a
+);
+}
+`
 });
-
 finalComposer.addPass(
-    new ShaderPass(bloomCompositeMaterial, 'baseTexture')
+new ShaderPass(bloomCompositeMaterial, 'baseTexture')
 );
-
 finalComposer.addPass(new OutputPass());
-
 let sunFound = false;
-
 function prepareBloom(object) {
-    if (object.isMesh) {
-        savedMaterials.set(object.uuid, object.material);
-
-        if (object.name.trim().toUpperCase() === 'SLUNCE') {
-            object.material = bloomSunMaterial;
-        } else {
-            object.material = darkMaterial;
-        }
-    }
-
-    if (object.isPoints || object.isLine || object.isSprite) {
-        savedVisibility.set(object.uuid, object.visible);
-        object.visible = false;
-    }
+if (object.isMesh) {
+savedMaterials.set(object.uuid, object.material);
+if (object.name.trim().toUpperCase() === 'SLUNCE') {
+object.material = bloomSunMaterial;
+} else {
+object.material = darkMaterial;
 }
-
+}
+if (object.isPoints || object.isLine || object.isSprite) {
+savedVisibility.set(object.uuid, object.visible);
+object.visible = false;
+}
+}
 function restoreBloom(object) {
-    if (savedMaterials.has(object.uuid)) {
-        object.material = savedMaterials.get(object.uuid);
-        savedMaterials.delete(object.uuid);
-    }
-
-    if (savedVisibility.has(object.uuid)) {
-        object.visible = savedVisibility.get(object.uuid);
-        savedVisibility.delete(object.uuid);
-    }
+if (savedMaterials.has(object.uuid)) {
+object.material = savedMaterials.get(object.uuid);
+savedMaterials.delete(object.uuid);
 }
-
+if (savedVisibility.has(object.uuid)) {
+object.visible = savedVisibility.get(object.uuid);
+savedVisibility.delete(object.uuid);
+}
+}
 const loader = new GLTFLoader();
-
 loader.load(
-    './3dmodely/SOLARSYSTEM.glb',
-    function (gltf) {
-        const model = gltf.scene;
-        scene.add(model);
-
-        model.traverse(function (object) {
-            if (
-                object.isMesh &&
-                object.name.trim().toUpperCase() === 'SLUNCE'
-            ) {
-                sunFound = true;
-            }
-        });
-
-        if (!sunFound) {
-            loading.classList.add('error');
-            loading.textContent = 'Objekt SLUNCE nebyl nalezen v modelu.';
-            console.error('Mesh SLUNCE nebyl nalezen.');
-            return;
-        }
-
-        const box = new THREE.Box3().setFromObject(model);
-        const center = box.getCenter(new THREE.Vector3());
-        const size = box.getSize(new THREE.Vector3());
-
-        const radius = Math.max(size.x, size.y, size.z) / 2;
-
-        controls.target.copy(center);
-
-        camera.position.set(
-            center.x,
-            center.y + radius * 0.8,
-            center.z + radius * 2.5
-        );
-
-        camera.near = Math.max(radius / 1000, 0.001);
-        camera.far = radius * 100;
-        camera.updateProjectionMatrix();
-
-        controls.minDistance = Math.max(radius * 0.1, 0.01);
-        controls.maxDistance = radius * 20;
-
-        controls.update();
-
-        loading.style.display = 'none';
-    },
-    function (xhr) {
-        if (xhr.total > 0) {
-            const progress = Math.round(xhr.loaded / xhr.total * 100);
-            loading.textContent =
-                'Načítání sluneční soustavy... ' + progress + '%';
-        }
-    },
-    function (error) {
-        console.error(error);
-        loading.classList.add('error');
-        loading.textContent =
-            'Model se nepodařilo načíst. Zkontrolujte soubor SOLARSYSTEM.glb a složku 3dmodely.';
-    }
-);
-
-function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-
-    scene.traverse(prepareBloom);
-    bloomComposer.render();
-    scene.traverse(restoreBloom);
-
-    finalComposer.render();
+'./3dmodely/SOLARSYSTEM.glb',
+function (gltf) {
+const model = gltf.scene;
+scene.add(model);
+model.traverse(function (object) {
+if (
+object.isMesh &&
+object.name.trim().toUpperCase() === 'SLUNCE'
+) {
+sunFound = true;
 }
-
-animate();
-
-window.addEventListener('resize', function () {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-
-    renderer.setSize(window.innerWidth, window.innerHeight);
-
-    bloomComposer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
-
-    finalComposer.setSize(
-        window.innerWidth,
-        window.innerHeight
-    );
 });
-
+if (!sunFound) {
+loading.classList.add('error');
+loading.textContent = 'Objekt SLUNCE nebyl nalezen v modelu.';
+console.error('Mesh SLUNCE nebyl nalezen.');
+return;
+}
+const box = new THREE.Box3().setFromObject(model);
+const center = box.getCenter(new THREE.Vector3());
+const size = box.getSize(new THREE.Vector3());
+const radius = Math.max(size.x, size.y, size.z) / 2;
+controls.target.copy(center);
+camera.position.set(
+center.x,
+center.y + radius * 0.8,
+center.z + radius * 2.5
+);
+camera.near = Math.max(radius / 1000, 0.001);
+camera.far = radius * 100;
+camera.updateProjectionMatrix();
+controls.minDistance = Math.max(radius * 0.1, 0.01);
+controls.maxDistance = radius * 20;
+controls.update();
+loading.style.display = 'none';
+},
+function (xhr) {
+if (xhr.total > 0) {
+const progress = Math.round(xhr.loaded / xhr.total * 100);
+loading.textContent =
+'Načítání sluneční soustavy... ' + progress + '%';
+}
+},
+function (error) {
+console.error(error);
+loading.classList.add('error');
+loading.textContent =
+'Model se nepodařilo načíst. Zkontrolujte soubor SOLARSYSTEM.glb a složku 3dmodely.';
+}
+);
+function animate() {
+requestAnimationFrame(animate);
+controls.update();
+scene.traverse(prepareBloom);
+bloomComposer.render();
+scene.traverse(restoreBloom);
+finalComposer.render();
+}
+animate();
+window.addEventListener('resize', function () {
+camera.aspect = window.innerWidth / window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth, window.innerHeight);
+bloomComposer.setSize(
+window.innerWidth,
+window.innerHeight
+);
+finalComposer.setSize(
+window.innerWidth,
+window.innerHeight
+);
+});
 </script>
 </body>
 </html>
