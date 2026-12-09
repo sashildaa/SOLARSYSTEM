@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -19,7 +21,7 @@
 body {
     overflow: hidden;
     background: #03040a;
-    color: #fff;
+    color: white;
     font-family: 'Montserrat', sans-serif;
     font-weight: 300;
 }
@@ -27,11 +29,6 @@ body {
 #container {
     width: 100vw;
     height: 100vh;
-    transition: width 0.5s ease;
-}
-
-#container.detail-mode {
-    width: 68vw;
 }
 
 #container canvas {
@@ -52,7 +49,6 @@ body {
     font-size: 13px;
     letter-spacing: 3px;
     text-align: center;
-    font-family: 'Montserrat', sans-serif;
 }
 
 #loading.error {
@@ -71,7 +67,6 @@ body {
     letter-spacing: 1.5px;
     text-align: center;
     pointer-events: none;
-    transition: left 0.5s ease;
 }
 
 #detail-header {
@@ -79,7 +74,7 @@ body {
     position: absolute;
     top: 38px;
     left: 0;
-    width: 68vw;
+    width: 100%;
     text-align: center;
     z-index: 5;
     pointer-events: none;
@@ -87,57 +82,12 @@ body {
 
 #object-title {
     font-family: 'Cormorant Garamond', serif;
-    font-size: 43px;
+    font-size: 46px;
     font-weight: 400;
     letter-spacing: 5px;
     text-transform: uppercase;
     color: #f3e8df;
     text-shadow: 0 0 25px rgba(255,255,255,0.2);
-}
-
-#detail-panel {
-    display: none;
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 32vw;
-    height: 100vh;
-    padding: 120px 40px 40px;
-    background: linear-gradient(
-        145deg,
-        rgba(15,18,31,0.98),
-        rgba(4,6,15,0.99)
-    );
-    border-left: 1px solid rgba(220,190,170,0.16);
-    z-index: 6;
-    overflow-y: auto;
-}
-
-#detail-panel h2 {
-    font-family: 'Cormorant Garamond', serif;
-    font-size: 29px;
-    font-weight: 500;
-    letter-spacing: 2px;
-    color: #d9aa91;
-    margin-bottom: 25px;
-}
-
-.panel-line {
-    width: 45px;
-    height: 1px;
-    background: #b98570;
-    margin-bottom: 30px;
-    opacity: 0.7;
-}
-
-#object-info {
-    min-height: 300px;
-    color: rgba(255,255,255,0.78);
-    font-family: 'Montserrat', sans-serif;
-    font-size: 13px;
-    font-weight: 300;
-    line-height: 2;
-    letter-spacing: 0.3px;
 }
 
 #back-button {
@@ -168,45 +118,14 @@ body.detail-open #detail-header {
     display: block;
 }
 
-body.detail-open #detail-panel {
-    display: block;
-}
-
 body.detail-open #back-button {
     display: block;
 }
 
-body.detail-open #controls {
-    left: 34vw;
-}
-
 @media (max-width: 700px) {
-
-    #container.detail-mode {
-        width: 60vw;
-    }
-
-    #detail-header {
-        width: 60vw;
-        top: 65px;
-    }
-
     #object-title {
-        font-size: 24px;
+        font-size: 30px;
         letter-spacing: 2px;
-    }
-
-    #detail-panel {
-        width: 40vw;
-        padding: 110px 15px 20px;
-    }
-
-    #detail-panel h2 {
-        font-size: 20px;
-    }
-
-    #object-info {
-        font-size: 11px;
     }
 
     #back-button {
@@ -229,12 +148,10 @@ body.detail-open #controls {
 
 <div id="container"></div>
 
-<div id="loading">
-    Načítání sluneční soustavy...
-</div>
+<div id="loading">Načítání sluneční soustavy...</div>
 
 <div id="controls">
-    OTÁČENÍ: MYŠ &nbsp; | &nbsp; PŘIBLÍŽENÍ: KOLEČKO MYŠI
+    OTÁČENÍ: MYŠ | PŘIBLÍŽENÍ: KOLEČKO MYŠI
 </div>
 
 <div id="detail-header">
@@ -245,38 +162,22 @@ body.detail-open #controls {
     ← ZPĚT NA SLUNEČNÍ SOUSTAVU
 </button>
 
-<div id="detail-panel">
-    <h2>Informace o objektu</h2>
-    <div class="panel-line"></div>
-    <div id="object-info"></div>
-</div>
-
 <script type="module">
 
 import * as THREE from 'https://esm.sh/three@0.180.0';
-
 import { GLTFLoader } from 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
-
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
-
 import { EffectComposer } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/EffectComposer.js';
-
 import { RenderPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/RenderPass.js';
-
 import { UnrealBloomPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/UnrealBloomPass.js';
-
 import { ShaderPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/ShaderPass.js';
-
 import { OutputPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/OutputPass.js';
-
 
 const container = document.getElementById('container');
 const loading = document.getElementById('loading');
 
 const scene = new THREE.Scene();
-
 scene.background = new THREE.Color(0x03040a);
-
 
 const camera = new THREE.PerspectiveCamera(
     60,
@@ -286,7 +187,6 @@ const camera = new THREE.PerspectiveCamera(
 );
 
 camera.position.set(0, 20, 50);
-
 
 const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -299,19 +199,13 @@ renderer.toneMappingExposure = 1;
 
 container.appendChild(renderer.domElement);
 
-
 scene.add(new THREE.AmbientLight(0xffffff, 0.8));
 
-
 const sunLight = new THREE.PointLight(0xff7045, 60);
-
 sunLight.position.set(0, 0, 0);
-
 scene.add(sunLight);
 
-
 const starsGeometry = new THREE.BufferGeometry();
-
 const positions = [];
 
 for (let i = 0; i < 3000; i++) {
@@ -335,20 +229,13 @@ const starsMaterial = new THREE.PointsMaterial({
 });
 
 const stars = new THREE.Points(starsGeometry, starsMaterial);
-
 scene.add(stars);
 
-
-const controls = new OrbitControls(
-    camera,
-    renderer.domElement
-);
-
+const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 controls.minDistance = 0.1;
 controls.maxDistance = 10000;
-
 
 const darkMaterial = new THREE.MeshBasicMaterial({
     color: 0x000000
@@ -359,19 +246,12 @@ const bloomSunMaterial = new THREE.MeshBasicMaterial({
     toneMapped: false
 });
 
-
 const savedMaterials = new Map();
 const savedVisibility = new Map();
 
-
 const bloomComposer = new EffectComposer(renderer);
-
 bloomComposer.renderToScreen = false;
-
-bloomComposer.addPass(
-    new RenderPass(scene, camera)
-);
-
+bloomComposer.addPass(new RenderPass(scene, camera));
 
 const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
@@ -382,16 +262,10 @@ const bloomPass = new UnrealBloomPass(
 
 bloomComposer.addPass(bloomPass);
 
-
 const finalComposer = new EffectComposer(renderer);
-
-finalComposer.addPass(
-    new RenderPass(scene, camera)
-);
-
+finalComposer.addPass(new RenderPass(scene, camera));
 
 const bloomCompositeMaterial = new THREE.ShaderMaterial({
-
     uniforms: {
         baseTexture: { value: null },
         bloomTexture: {
@@ -401,7 +275,6 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
 
     vertexShader: `
         varying vec2 vUv;
-
         void main() {
             vUv = uv;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -411,14 +284,11 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
     fragmentShader: `
         uniform sampler2D baseTexture;
         uniform sampler2D bloomTexture;
-
         varying vec2 vUv;
 
         void main() {
-
             vec4 base = texture2D(baseTexture, vUv);
             vec4 bloom = texture2D(bloomTexture, vUv);
-
             vec3 warmBloom = bloom.rgb * vec3(1.05, 0.76, 0.68);
 
             gl_FragColor = vec4(
@@ -429,16 +299,11 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
     `
 });
 
-
 finalComposer.addPass(
-    new ShaderPass(
-        bloomCompositeMaterial,
-        'baseTexture'
-    )
+    new ShaderPass(bloomCompositeMaterial, 'baseTexture')
 );
 
 finalComposer.addPass(new OutputPass());
-
 
 let model = null;
 let sunFound = false;
@@ -454,35 +319,23 @@ let originalMinDistance = 0.1;
 let originalMaxDistance = 10000;
 
 const raycaster = new THREE.Raycaster();
-
 const mouse = new THREE.Vector2();
-
 const pointerStart = new THREE.Vector2();
 
-
 function prepareBloom(object) {
-
     if (object.isMesh) {
-
         if (!savedMaterials.has(object.uuid)) {
             savedMaterials.set(object.uuid, object.material);
         }
 
-        if (
-            object.name.trim().toUpperCase() === 'SLUNCE'
-        ) {
+        if (object.name.trim().toUpperCase() === 'SLUNCE') {
             object.material = bloomSunMaterial;
         } else {
             object.material = darkMaterial;
         }
     }
 
-    if (
-        object.isPoints ||
-        object.isLine ||
-        object.isSprite
-    ) {
-
+    if (object.isPoints || object.isLine || object.isSprite) {
         if (!savedVisibility.has(object.uuid)) {
             savedVisibility.set(object.uuid, object.visible);
         }
@@ -491,9 +344,7 @@ function prepareBloom(object) {
     }
 }
 
-
 function restoreBloom(object) {
-
     if (savedMaterials.has(object.uuid)) {
         object.material = savedMaterials.get(object.uuid);
     }
@@ -503,54 +354,36 @@ function restoreBloom(object) {
     }
 }
 
-
 const loader = new GLTFLoader();
 
-
 loader.load(
-
     './3dmodely/SOLARSYSTEM.glb',
 
     function (gltf) {
-
         model = gltf.scene;
-
         scene.add(model);
 
         model.traverse(function (object) {
-
             if (
                 object.isMesh &&
                 object.name.trim().toUpperCase() === 'SLUNCE'
             ) {
                 sunFound = true;
             }
-
         });
 
-
         if (!sunFound) {
-
             loading.classList.add('error');
-
-            loading.textContent =
-                'Objekt SLUNCE nebyl nalezen v modelu.';
-
+            loading.textContent = 'Objekt SLUNCE nebyl nalezen v modelu.';
             return;
         }
 
-
         const box = new THREE.Box3().setFromObject(model);
-
         const center = box.getCenter(new THREE.Vector3());
-
         const size = box.getSize(new THREE.Vector3());
-
         const radius = Math.max(size.x, size.y, size.z) / 2;
 
-
         controls.target.copy(center);
-
 
         camera.position.set(
             center.x,
@@ -558,135 +391,87 @@ loader.load(
             center.z + radius * 2.5
         );
 
-
         camera.near = Math.max(radius / 1000, 0.001);
-
         camera.far = radius * 100;
-
         camera.updateProjectionMatrix();
 
-
         controls.minDistance = Math.max(radius * 0.1, 0.01);
-
         controls.maxDistance = radius * 20;
-
         controls.update();
-
 
         updateRendererSize();
 
         loading.style.display = 'none';
-
     },
 
     function (xhr) {
-
         if (xhr.total > 0) {
-
-            const progress = Math.round(
-                xhr.loaded / xhr.total * 100
-            );
-
+            const progress = Math.round(xhr.loaded / xhr.total * 100);
             loading.textContent =
-                'Načítání sluneční soustavy... ' +
-                progress + '%';
-
+                'Načítání sluneční soustavy... ' + progress + '%';
         }
-
     },
 
     function (error) {
-
         console.error(error);
-
         loading.classList.add('error');
-
         loading.textContent =
             'Model se nepodařilo načíst. Zkontrolujte soubor SOLARSYSTEM.glb a složku 3dmodely.';
-
     }
-
 );
 
-
 function updateRendererSize() {
-
     const width = container.clientWidth;
-
     const height = container.clientHeight;
 
     camera.aspect = width / height;
-
     camera.updateProjectionMatrix();
 
     renderer.setSize(width, height);
-
     bloomComposer.setSize(width, height);
-
     finalComposer.setSize(width, height);
-
 }
 
-
 function openObject(objectName) {
-
     if (!model || detailMode) return;
 
     const matchingObjects = [];
 
     model.traverse(function (object) {
-
         if (
             object.isMesh &&
             object.name.trim() === objectName
         ) {
             matchingObjects.push(object);
         }
-
     });
 
     if (matchingObjects.length === 0) return;
 
-
     detailMode = true;
 
-
     originalCameraPosition = camera.position.clone();
-
     originalTarget = controls.target.clone();
 
     originalCameraNear = camera.near;
-
     originalCameraFar = camera.far;
 
     originalMinDistance = controls.minDistance;
-
     originalMaxDistance = controls.maxDistance;
 
-
     model.traverse(function (object) {
-
         if (object.isMesh) {
-
             object.userData.originalVisibility = object.visible;
-
             object.visible = matchingObjects.includes(object);
-
         }
-
     });
-
 
     const selectedBox = new THREE.Box3();
 
     matchingObjects.forEach(function (object) {
-
         object.updateWorldMatrix(true, false);
-
         selectedBox.expandByObject(object);
-
     });
-
 
     const center = selectedBox.getCenter(new THREE.Vector3());
 
@@ -694,12 +479,10 @@ function openObject(objectName) {
 
     const radius = Math.max(sphere.radius, 0.01);
 
-
     const distance =
         radius / Math.sin(
             THREE.MathUtils.degToRad(camera.fov / 2)
         ) * 1.35;
-
 
     camera.position.set(
         center.x + distance * 0.2,
@@ -707,114 +490,66 @@ function openObject(objectName) {
         center.z + distance
     );
 
-
     camera.near = Math.max(radius / 100, 0.001);
-
     camera.far = Math.max(distance * 100, 100);
-
     camera.updateProjectionMatrix();
-
 
     controls.target.copy(center);
 
     controls.minDistance = radius * 0.1;
-
     controls.maxDistance = radius * 10;
 
     controls.update();
 
-
-    document.getElementById('object-title').textContent =
-        objectName;
-
-
-    document.getElementById('object-info').textContent = '';
-
+    document.getElementById('object-title').textContent = objectName;
 
     document.body.classList.add('detail-open');
 
-    container.classList.add('detail-mode');
-
-
     updateRendererSize();
-
 }
 
-
 function closeObject() {
-
     if (!detailMode) return;
 
     detailMode = false;
 
-
     model.traverse(function (object) {
-
         if (object.isMesh) {
-
             object.visible =
                 object.userData.originalVisibility !== false;
 
             delete object.userData.originalVisibility;
-
         }
-
     });
 
-
     camera.position.copy(originalCameraPosition);
-
     controls.target.copy(originalTarget);
 
-
     camera.near = originalCameraNear;
-
     camera.far = originalCameraFar;
 
     camera.updateProjectionMatrix();
 
-
     controls.minDistance = originalMinDistance;
-
     controls.maxDistance = originalMaxDistance;
 
     controls.update();
 
-
     document.body.classList.remove('detail-open');
 
-    container.classList.remove('detail-mode');
-
-
-    document.getElementById('detail-panel').style.display = '';
-
-    document.getElementById('detail-header').style.display = '';
-
-    document.getElementById('back-button').style.display = '';
-
-
     updateRendererSize();
-
 }
-
 
 renderer.domElement.addEventListener(
     'pointerdown',
     function (event) {
-
-        pointerStart.set(
-            event.clientX,
-            event.clientY
-        );
-
+        pointerStart.set(event.clientX, event.clientY);
     }
 );
-
 
 renderer.domElement.addEventListener(
     'pointerup',
     function (event) {
-
         if (detailMode || !model) return;
 
         const movement = Math.hypot(
@@ -824,7 +559,6 @@ renderer.domElement.addEventListener(
 
         if (movement > 5) return;
 
-
         const rect = renderer.domElement.getBoundingClientRect();
 
         mouse.x =
@@ -833,66 +567,43 @@ renderer.domElement.addEventListener(
         mouse.y =
             -((event.clientY - rect.top) / rect.height) * 2 + 1;
 
-
         raycaster.setFromCamera(mouse, camera);
 
-
-        const intersections = raycaster.intersectObject(
-            model,
-            true
-        );
-
+        const intersections = raycaster.intersectObject(model, true);
 
         if (intersections.length > 0) {
-
             const clickedObject = intersections[0].object;
 
             if (
                 clickedObject.isMesh &&
                 clickedObject.name.trim() !== ''
             ) {
-
                 openObject(clickedObject.name.trim());
-
             }
-
         }
-
     }
 );
-
 
 document.getElementById('back-button').addEventListener(
     'click',
     closeObject
 );
 
-
 function animate() {
-
     requestAnimationFrame(animate);
 
     controls.update();
 
     scene.traverse(prepareBloom);
-
     bloomComposer.render();
-
     scene.traverse(restoreBloom);
 
     finalComposer.render();
-
 }
-
 
 animate();
 
-
-window.addEventListener(
-    'resize',
-    updateRendererSize
-);
-
+window.addEventListener('resize', updateRendererSize);
 
 updateRendererSize();
 
