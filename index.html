@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="cs">
 <head>
@@ -12,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 
 <style>
+/* Základní nastavení stránky */
 * {
     margin: 0;
     padding: 0;
@@ -40,6 +40,7 @@ body {
     cursor: grabbing;
 }
 
+/* Text během načítání modelu */
 #loading {
     position: absolute;
     top: 50%;
@@ -57,6 +58,7 @@ body {
     line-height: 1.8;
 }
 
+/* Nápověda ovládání */
 #controls {
     position: absolute;
     bottom: 25px;
@@ -69,6 +71,7 @@ body {
     pointer-events: none;
 }
 
+/* Nadpis při otevření planety */
 #detail-header {
     display: none;
     position: absolute;
@@ -90,6 +93,7 @@ body {
     text-shadow: 0 0 25px rgba(255,255,255,0.2);
 }
 
+/* Tlačítko pro návrat */
 #back-button {
     display: none;
     position: absolute;
@@ -151,7 +155,7 @@ body.detail-open #back-button {
 <div id="loading">Načítání sluneční soustavy...</div>
 
 <div id="controls">
-    OTÁČENÍ: MYŠ | PŘIBLÍŽENÍ: KOLEČKO MYŠI
+    OTÁČENÍ: TAŽENÍ MYŠÍ | PŘIBLÍŽENÍ: KOLEČKO MYŠI
 </div>
 
 <div id="detail-header">
@@ -164,14 +168,30 @@ body.detail-open #back-button {
 
 <script type="module">
 
+// --------------------------------------------------
+// 1. IMPORTOVÁNÍ KNIHOVEN
+// --------------------------------------------------
+
 import * as THREE from 'https://esm.sh/three@0.180.0';
+
 import { GLTFLoader } from 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
+
 import { OrbitControls } from 'https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js';
+
 import { EffectComposer } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/EffectComposer.js';
+
 import { RenderPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/RenderPass.js';
+
 import { UnrealBloomPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+
 import { ShaderPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/ShaderPass.js';
+
 import { OutputPass } from 'https://esm.sh/three@0.180.0/examples/jsm/postprocessing/OutputPass.js';
+
+
+// --------------------------------------------------
+// 2. ZÁKLADNÍ NASTAVENÍ SCÉNY
+// --------------------------------------------------
 
 const container = document.getElementById('container');
 const loading = document.getElementById('loading');
@@ -179,6 +199,7 @@ const loading = document.getElementById('loading');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x03040a);
 
+// Kamera určuje, z jaké vzdálenosti vidíme model.
 const camera = new THREE.PerspectiveCamera(
     60,
     window.innerWidth / window.innerHeight,
@@ -188,6 +209,7 @@ const camera = new THREE.PerspectiveCamera(
 
 camera.position.set(0, 20, 50);
 
+// Renderer převádí 3D scénu na obraz.
 const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance'
@@ -199,11 +221,22 @@ renderer.toneMappingExposure = 1;
 
 container.appendChild(renderer.domElement);
 
+
+// --------------------------------------------------
+// 3. OSVĚTLENÍ
+// --------------------------------------------------
+
 scene.add(new THREE.AmbientLight(0xffffff, 0.8));
 
+// Světlo vychází ze středu soustavy.
 const sunLight = new THREE.PointLight(0xff7045, 60);
 sunLight.position.set(0, 0, 0);
 scene.add(sunLight);
+
+
+// --------------------------------------------------
+// 4. HVĚZDNÉ POZADÍ
+// --------------------------------------------------
 
 const starsGeometry = new THREE.BufferGeometry();
 const positions = [];
@@ -231,12 +264,24 @@ const starsMaterial = new THREE.PointsMaterial({
 const stars = new THREE.Points(starsGeometry, starsMaterial);
 scene.add(stars);
 
+
+// --------------------------------------------------
+// 5. OVLÁDÁNÍ KAMERY
+// --------------------------------------------------
+
 const controls = new OrbitControls(camera, renderer.domElement);
+
 controls.enableDamping = true;
 controls.dampingFactor = 0.05;
 controls.minDistance = 0.1;
 controls.maxDistance = 10000;
 
+
+// --------------------------------------------------
+// 6. NASTAVENÍ BLOOM EFEKTU
+// --------------------------------------------------
+
+// Materiály se dočasně mění, aby Bloom působil hlavně na Slunce.
 const darkMaterial = new THREE.MeshBasicMaterial({
     color: 0x000000
 });
@@ -249,6 +294,7 @@ const bloomSunMaterial = new THREE.MeshBasicMaterial({
 const savedMaterials = new Map();
 const savedVisibility = new Map();
 
+// Samostatný průchod pro výpočet záře.
 const bloomComposer = new EffectComposer(renderer);
 bloomComposer.renderToScreen = false;
 bloomComposer.addPass(new RenderPass(scene, camera));
@@ -262,6 +308,7 @@ const bloomPass = new UnrealBloomPass(
 
 bloomComposer.addPass(bloomPass);
 
+// Finální obraz kombinuje původní scénu a Bloom.
 const finalComposer = new EffectComposer(renderer);
 finalComposer.addPass(new RenderPass(scene, camera));
 
@@ -275,6 +322,7 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
 
     vertexShader: `
         varying vec2 vUv;
+
         void main() {
             vUv = uv;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -289,6 +337,7 @@ const bloomCompositeMaterial = new THREE.ShaderMaterial({
         void main() {
             vec4 base = texture2D(baseTexture, vUv);
             vec4 bloom = texture2D(bloomTexture, vUv);
+
             vec3 warmBloom = bloom.rgb * vec3(1.05, 0.76, 0.68);
 
             gl_FragColor = vec4(
@@ -304,6 +353,11 @@ finalComposer.addPass(
 );
 
 finalComposer.addPass(new OutputPass());
+
+
+// --------------------------------------------------
+// 7. PROMĚNNÉ PRO MODEL A KAMERU
+// --------------------------------------------------
 
 let model = null;
 let sunFound = false;
@@ -322,8 +376,16 @@ const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
 const pointerStart = new THREE.Vector2();
 
+
+// --------------------------------------------------
+// 8. PŘÍPRAVA BLOOM EFEKTU
+// --------------------------------------------------
+
+// Původní materiály uložíme, aby se po výpočtu záře obnovily.
 function prepareBloom(object) {
+
     if (object.isMesh) {
+
         if (!savedMaterials.has(object.uuid)) {
             savedMaterials.set(object.uuid, object.material);
         }
@@ -336,6 +398,7 @@ function prepareBloom(object) {
     }
 
     if (object.isPoints || object.isLine || object.isSprite) {
+
         if (!savedVisibility.has(object.uuid)) {
             savedVisibility.set(object.uuid, object.visible);
         }
@@ -344,7 +407,9 @@ function prepareBloom(object) {
     }
 }
 
+// Vrátíme všechny původní materiály a viditelnost.
 function restoreBloom(object) {
+
     if (savedMaterials.has(object.uuid)) {
         object.material = savedMaterials.get(object.uuid);
     }
@@ -354,16 +419,200 @@ function restoreBloom(object) {
     }
 }
 
+
+// --------------------------------------------------
+// 9. ATMOSFÉRY PLANET
+// --------------------------------------------------
+
+// Každá planeta má vlastní barvu, intenzitu a velikost atmosféry.
+// Názvy musí odpovídat názvům objektů v Blenderu.
+
+const atmosphereStyles = [
+    {
+        names: ['merkur', 'mercury'],
+        color: 0xc8b9a8,
+        strength: 0.18,
+        scale: 1.045
+    },
+    {
+        names: ['venuše', 'venuse', 'venus'],
+        color: 0xffd18a,
+        strength: 0.34,
+        scale: 1.075
+    },
+    {
+        names: ['země', 'zeme', 'earth'],
+        color: 0x4b9dff,
+        strength: 0.42,
+        scale: 1.065
+    },
+    {
+        names: ['mars'],
+        color: 0xff7048,
+        strength: 0.28,
+        scale: 1.055
+    },
+    {
+        names: ['jupiter'],
+        color: 0xd9a77d,
+        strength: 0.30,
+        scale: 1.055
+    },
+    {
+        names: ['saturn'],
+        color: 0xe7c58c,
+        strength: 0.28,
+        scale: 1.06
+    },
+    {
+        names: ['uran', 'uranus'],
+        color: 0x83e5e8,
+        strength: 0.36,
+        scale: 1.07
+    },
+    {
+        names: ['neptun', 'neptune'],
+        color: 0x397dff,
+        strength: 0.44,
+        scale: 1.075
+    }
+];
+
+// Podle názvu objektu zjistíme, jakou atmosféru má dostat.
+function getAtmosphereStyle(objectName) {
+
+    const name = objectName.toLocaleLowerCase('cs');
+
+    return atmosphereStyles.find(function (style) {
+
+        return style.names.some(function (planetName) {
+
+            return name === planetName ||
+                   name.startsWith(planetName + '.') ||
+                   name.includes(planetName);
+        });
+    });
+}
+
+// Vytvoří průsvitnou vrstvu kolem jedné planety.
+function createAtmosphere(object) {
+
+    if (!object.isMesh || !object.geometry || object.userData.hasAtmosphere) {
+        return;
+    }
+
+    const style = getAtmosphereStyle(object.name.trim());
+
+    // Pokud objekt není planeta, atmosféru nedostane.
+    if (!style) return;
+
+    object.geometry.computeBoundingSphere();
+
+    const radius = object.geometry.boundingSphere?.radius;
+
+    if (!radius || !Number.isFinite(radius)) return;
+
+    const material = new THREE.ShaderMaterial({
+
+        uniforms: {
+            atmosphereColor: {
+                value: new THREE.Color(style.color)
+            },
+
+            atmosphereStrength: {
+                value: style.strength
+            }
+        },
+
+        vertexShader: `
+            varying vec3 vNormal;
+            varying vec3 vViewDirection;
+
+            void main() {
+
+                vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
+
+                vNormal = normalize(normalMatrix * normal);
+                vViewDirection = normalize(-viewPosition.xyz);
+
+                gl_Position = projectionMatrix * viewPosition;
+            }
+        `,
+
+        fragmentShader: `
+            uniform vec3 atmosphereColor;
+            uniform float atmosphereStrength;
+
+            varying vec3 vNormal;
+            varying vec3 vViewDirection;
+
+            void main() {
+
+                float viewAngle = max(
+                    dot(normalize(vNormal), normalize(vViewDirection)),
+                    0.0
+                );
+
+                // Záře je nejsilnější na okraji planety.
+                float rim = pow(1.0 - viewAngle, 2.5);
+
+                float alpha = rim * atmosphereStrength;
+
+                gl_FragColor = vec4(atmosphereColor, alpha);
+            }
+        `,
+
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.FrontSide,
+        toneMapped: false
+    });
+
+    const atmosphere = new THREE.Mesh(
+        new THREE.SphereGeometry(
+            radius * style.scale,
+            48,
+            32
+        ),
+        material
+    );
+
+    atmosphere.name = object.name + '_atmosfera';
+    atmosphere.renderOrder = 2;
+
+    object.add(atmosphere);
+
+    object.userData.hasAtmosphere = true;
+}
+
+// Projdeme celý model a atmosféry přidáme všem nalezeným planetám.
+function addPlanetAtmospheres(root) {
+
+    root.traverse(function (object) {
+        createAtmosphere(object);
+    });
+}
+
+
+// --------------------------------------------------
+// 10. NAČTENÍ 3D MODELU
+// --------------------------------------------------
+
 const loader = new GLTFLoader();
 
 loader.load(
+
     './3dmodely/SOLARSYSTEM.glb',
 
     function (gltf) {
+
         model = gltf.scene;
         scene.add(model);
 
+        // Kontrola, jestli model obsahuje Slunce.
         model.traverse(function (object) {
+
             if (
                 object.isMesh &&
                 object.name.trim().toUpperCase() === 'SLUNCE'
@@ -373,16 +622,28 @@ loader.load(
         });
 
         if (!sunFound) {
+
             loading.classList.add('error');
-            loading.textContent = 'Objekt SLUNCE nebyl nalezen v modelu.';
+
+            loading.textContent =
+                'Objekt SLUNCE nebyl nalezen v modelu.';
+
             return;
         }
 
+        // Po načtení modelu přidáme atmosféry planet.
+        addPlanetAtmospheres(model);
+
+        // Zjistíme rozměry celého modelu.
         const box = new THREE.Box3().setFromObject(model);
+
         const center = box.getCenter(new THREE.Vector3());
+
         const size = box.getSize(new THREE.Vector3());
+
         const radius = Math.max(size.x, size.y, size.z) / 2;
 
+        // Kamera se nastaví doprostřed soustavy.
         controls.target.copy(center);
 
         camera.position.set(
@@ -393,10 +654,12 @@ loader.load(
 
         camera.near = Math.max(radius / 1000, 0.001);
         camera.far = radius * 100;
+
         camera.updateProjectionMatrix();
 
         controls.minDistance = Math.max(radius * 0.1, 0.01);
         controls.maxDistance = radius * 20;
+
         controls.update();
 
         updateRendererSize();
@@ -405,22 +668,36 @@ loader.load(
     },
 
     function (xhr) {
+
         if (xhr.total > 0) {
-            const progress = Math.round(xhr.loaded / xhr.total * 100);
+
+            const progress = Math.round(
+                xhr.loaded / xhr.total * 100
+            );
+
             loading.textContent =
                 'Načítání sluneční soustavy... ' + progress + '%';
         }
     },
 
     function (error) {
+
         console.error(error);
+
         loading.classList.add('error');
+
         loading.textContent =
             'Model se nepodařilo načíst. Zkontrolujte soubor SOLARSYSTEM.glb a složku 3dmodely.';
     }
 );
 
+
+// --------------------------------------------------
+// 11. ZMĚNA VELIKOSTI OKNA
+// --------------------------------------------------
+
 function updateRendererSize() {
+
     const width = container.clientWidth;
     const height = container.clientHeight;
 
@@ -428,16 +705,25 @@ function updateRendererSize() {
     camera.updateProjectionMatrix();
 
     renderer.setSize(width, height);
+
     bloomComposer.setSize(width, height);
     finalComposer.setSize(width, height);
 }
 
+
+// --------------------------------------------------
+// 12. OTEVŘENÍ VYBRANÉ PLANETY
+// --------------------------------------------------
+
+// Po kliknutí na planetu se zobrazí samostatně.
 function openObject(objectName) {
+
     if (!model || detailMode) return;
 
     const matchingObjects = [];
 
     model.traverse(function (object) {
+
         if (
             object.isMesh &&
             object.name.trim() === objectName
@@ -450,6 +736,7 @@ function openObject(objectName) {
 
     detailMode = true;
 
+    // Uložíme původní nastavení kamery.
     originalCameraPosition = camera.position.clone();
     originalTarget = controls.target.clone();
 
@@ -459,9 +746,14 @@ function openObject(objectName) {
     originalMinDistance = controls.minDistance;
     originalMaxDistance = controls.maxDistance;
 
+    // Skryjeme ostatní části modelu.
     model.traverse(function (object) {
+
         if (object.isMesh) {
+
             object.userData.originalVisibility = object.visible;
+
+            // Atmosféra musí zůstat viditelná společně se svou planetou.
             object.visible = matchingObjects.includes(object);
         }
     });
@@ -469,7 +761,9 @@ function openObject(objectName) {
     const selectedBox = new THREE.Box3();
 
     matchingObjects.forEach(function (object) {
+
         object.updateWorldMatrix(true, false);
+
         selectedBox.expandByObject(object);
     });
 
@@ -492,6 +786,7 @@ function openObject(objectName) {
 
     camera.near = Math.max(radius / 100, 0.001);
     camera.far = Math.max(distance * 100, 100);
+
     camera.updateProjectionMatrix();
 
     controls.target.copy(center);
@@ -508,13 +803,22 @@ function openObject(objectName) {
     updateRendererSize();
 }
 
+
+// --------------------------------------------------
+// 13. NÁVRAT NA CELOU SLUNEČNÍ SOUSTAVU
+// --------------------------------------------------
+
 function closeObject() {
+
     if (!detailMode) return;
 
     detailMode = false;
 
+    // Obnovíme viditelnost všech objektů.
     model.traverse(function (object) {
+
         if (object.isMesh) {
+
             object.visible =
                 object.userData.originalVisibility !== false;
 
@@ -522,7 +826,9 @@ function closeObject() {
         }
     });
 
+    // Obnovíme původní polohu kamery.
     camera.position.copy(originalCameraPosition);
+
     controls.target.copy(originalTarget);
 
     camera.near = originalCameraNear;
@@ -540,16 +846,25 @@ function closeObject() {
     updateRendererSize();
 }
 
+
+// --------------------------------------------------
+// 14. KLIKÁNÍ NA PLANETY
+// --------------------------------------------------
+
+// Zapamatujeme si počáteční polohu myši.
 renderer.domElement.addEventListener(
     'pointerdown',
     function (event) {
+
         pointerStart.set(event.clientX, event.clientY);
     }
 );
 
+// Rozpoznáme kliknutí na planetu.
 renderer.domElement.addEventListener(
     'pointerup',
     function (event) {
+
         if (detailMode || !model) return;
 
         const movement = Math.hypot(
@@ -557,6 +872,7 @@ renderer.domElement.addEventListener(
             event.clientY - pointerStart.y
         );
 
+        // Pokud se myš výrazně pohybovala, šlo o otáčení scény.
         if (movement > 5) return;
 
         const rect = renderer.domElement.getBoundingClientRect();
@@ -572,11 +888,13 @@ renderer.domElement.addEventListener(
         const intersections = raycaster.intersectObject(model, true);
 
         if (intersections.length > 0) {
+
             const clickedObject = intersections[0].object;
 
             if (
                 clickedObject.isMesh &&
-                clickedObject.name.trim() !== ''
+                clickedObject.name.trim() !== '' &&
+                !clickedObject.name.endsWith('_atmosfera')
             ) {
                 openObject(clickedObject.name.trim());
             }
@@ -584,24 +902,46 @@ renderer.domElement.addEventListener(
     }
 );
 
+
+// --------------------------------------------------
+// 15. TLAČÍTKO ZPĚT
+// --------------------------------------------------
+
 document.getElementById('back-button').addEventListener(
     'click',
     closeObject
 );
 
+
+// --------------------------------------------------
+// 16. HLAVNÍ ANIMAČNÍ SMYČKA
+// --------------------------------------------------
+
+// Neustále aktualizuje kameru a vykresluje scénu.
 function animate() {
+
     requestAnimationFrame(animate);
 
     controls.update();
 
+    // Nejprve vykreslíme pouze zdroje světelné záře.
     scene.traverse(prepareBloom);
+
     bloomComposer.render();
+
+    // Vrátíme původní materiály.
     scene.traverse(restoreBloom);
 
+    // Vykreslíme výsledný obraz s Bloom efektem.
     finalComposer.render();
 }
 
 animate();
+
+
+// --------------------------------------------------
+// 17. REAKCE NA ZMĚNU VELIKOSTI OKNA
+// --------------------------------------------------
 
 window.addEventListener('resize', updateRendererSize);
 
